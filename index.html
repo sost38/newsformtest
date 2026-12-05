@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>뉴스 영상 시청 실험</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 차분한 연구 설문지, 참가자를 재촉하지 않는 말투
+   IDEA: 실험실에서 받는 한 장짜리 응답지, 한 번에 한 단계씩
+   PICTURE: 단계마다 가운데 놓인 응답 카드, 영상 단계는 세로 플레이어
+   COLOUR and TYPE: 흰 바탕, 짙은 잉크, 울트라마린 강조 / Noto Sans KR
+   LAYOUT: 한 줄 기둥(최대 680px), 상단 진행 막대, 하단 이전·다음 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf2);--soft:light-dark(#5b5f6b,#a6a9b8);--line:light-dark(#dcdde3,#2b2d3d);--card:light-dark(#f6f7fa,#161828);--acc:light-dark(#1d2bd8,#8f99ff);--acc-ink:light-dark(#ffffff,#0d0e18);--warn:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Noto Sans KR',system-ui,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.25;text-wrap:balance;margin:0 0 12px}h1{font-size:clamp(26px,4vw,34px)}h2{font-size:22px}
+p{margin:0 0 12px}.soft{color:var(--soft);font-size:14px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(5vw,16px)}
+.top .row{max-width:680px;margin:0 auto;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;max-width:680px;margin:8px auto 0}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.dev{font-size:13px;color:var(--soft);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dev select{font-size:14px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+</style>
+<header class="top">
+  <div class="row">
+    <strong id="stepName">연구 참여 안내</strong>
+    <div class="dev" id="dev">연구자용 데모 설정:
+      <label>집단 <select id="gSel"><option value="">무작위</option><option value="k2m8">C (k2m8)</option><option value="r7p3">T1 (r7p3)</option><option value="w4d6">T2 (w4d6)</option><option value="h9s5">T3 (h9s5)</option></select></label>
+      <label><input type="checkbox" id="mockChk"> 영상 시뮬레이션(빠르게)</label>
+    </div>
+  </div>
+  <div class="bar"><i id="prog"></i></div>
+</header>
+
+<style>
+main{max-width:680px;margin:0 auto;padding:28px max(5vw,16px) 120px}
+.step{display:none}.step.on{display:block;animation:in .25s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.q{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:0 0 14px}
+.q>.t{font-weight:700;margin:0 0 10px}.q.miss{border-color:var(--warn)}
+.opts{display:grid;gap:8px}
+.opts label{display:flex;gap:10px;align-items:center;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer}
+.opts label:has(input:checked){border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.lik{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.lik.l5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.lik label{flex-direction:column;justify-content:center;gap:2px;padding:6px 0;text-align:center;font-size:14px}
+.lik input{margin:0}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);margin-top:6px}
+.conf{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;font-size:14px}
+.conf label{min-height:40px;padding:6px 12px}
+textarea{width:100%;min-height:150px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);resize:vertical}
+select.inp{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.msg{color:var(--warn);font-size:14px;min-height:22px;margin:4px 0 0}
+</style>
+<main id="main">
+
+<section class="step" data-name="연구 참여 안내">
+  <h1>뉴스 영상 시청 실험</h1>
+  <p>이 연구는 영상으로 뉴스를 볼 때 사람들이 정보를 어떻게 받아들이는지 알아보는 대학원 수업 연구입니다. 약 10분이 걸립니다.</p>
+  <p>짧은 설문에 답한 뒤 영상 한 편을 끝까지 보고, 다시 설문에 답하게 됩니다. 영상은 소리를 켜고 시청해 주세요. 응답은 익명으로 처리되며 수업 과제 분석에만 쓰입니다. 언제든 참여를 그만둘 수 있습니다.</p>
+  <div class="q" data-req="consent"><div class="opts"><label><input type="checkbox" name="consent" value="yes"> 위 내용을 읽었고 연구 참여에 동의합니다.</label></div></div>
+</section>
+
+<section class="step" data-name="평소 미디어 이용">
+  <h2>평소 미디어 이용에 대해 여쭙겠습니다</h2>
+  <div class="q" data-req="m1"><p class="t">하루 평균 숏폼 영상(유튜브 쇼츠, 릴스, 틱톡 등)을 얼마나 보시나요?</p><div class="opts" data-radio="m1" data-o="거의 안 봄|30분 미만|30분~1시간|1~2시간|2시간 이상"></div></div>
+  <div class="q" data-req="m2"><p class="t">숏폼으로 뉴스를 얼마나 자주 보시나요?</p><div class="opts" data-radio="m2" data-o="전혀 안 봄|한 달에 몇 번|일주일에 몇 번|거의 매일|하루에 여러 번"></div></div>
+  <div class="q" data-req="m3"><p class="t">뉴스를 가장 많이 접하는 경로 하나를 고르세요.</p><div class="opts" data-radio="m3" data-o="포털(네이버·다음)|유튜브 일반 영상|숏폼(쇼츠·릴스·틱톡)|TV|SNS(인스타·X 등)|뉴스 앱·사이트|기타"></div></div>
+</section>
+
+<section class="step" data-name="평소 뉴스 보는 방식">
+  <h2>평소 뉴스를 보는 방식에 대해 여쭙겠습니다</h2>
+  <p class="soft">각 문장에 얼마나 동의하는지 골라 주세요.</p>
+  <div data-l5="m4a|뉴스는 제목이나 썸네일만 봐도 대충 무슨 내용인지 알 수 있다.;m4b|나는 뉴스를 볼 때 하나를 자세히 보기보다 여러 개를 빠르게 넘겨 본다.;m4c|뉴스를 보다가 궁금한 점이 생기면 따로 더 찾아본다."></div>
+  <div data-l5="m5a|중요한 뉴스가 생기면 친구들이 알려 줄 거라고 생각한다.;m5b|뉴스를 일부러 챙겨 보지 않아도 잘 알 수 있다.;m5c|뉴스가 알아서 나를 찾아오기 때문에 뉴스를 따라잡는 걱정은 하지 않는다.;m5d|무엇이 중요한 뉴스인지는 SNS 알고리즘이 알려 준다."></div>
+</section>
+
+<section class="step" data-name="관심 분야">
+  <h2>관심 분야에 대해 여쭙겠습니다</h2>
+  <div class="q" data-req="sciint"><p class="t">평소 과학·기술 뉴스에 얼마나 관심이 있습니까?</p><div class="lik opts" data-lik="sciint"></div><div class="ends"><span>전혀 없다</span><span>매우 많다</span></div></div>
+  <div class="q" data-req="heard"><p class="t">'우주 쓰레기'라는 말을 들어본 적이 있습니까?</p><div class="opts" data-radio="heard" data-o="예|아니오"></div></div>
+</section>
+
+<style>
+.player{position:relative;width:min(100%,360px);aspect-ratio:9/16;margin:0 auto;background:#000;border-radius:14px;overflow:hidden}
+.player.wide{width:100%;aspect-ratio:16/9}
+.player #yt,.player iframe,.player .mock{position:absolute;inset:0;width:100%;height:100%}
+.shield{position:absolute;inset:0;z-index:2;display:grid;place-items:center;background:transparent}
+.shield.cover{background:rgba(13,14,24,.92);color:#fff;text-align:center;padding:20px}
+.mock{display:grid;place-items:center;color:#cfd3ff;font-size:15px;text-align:center;padding:20px;background:linear-gradient(160deg,#1b1f4a,#0d0e18)}
+.ctrl{display:flex;gap:12px;align-items:center;justify-content:center;margin:14px 0 6px;flex-wrap:wrap}
+.btn{min-height:44px;padding:10px 20px;border-radius:10px;border:1px solid var(--acc);background:var(--acc);color:var(--acc-ink);font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--acc)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.vbar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;max-width:360px;margin:6px auto}
+.vbar i{display:block;height:100%;width:0;background:var(--acc)}
+.vnote{text-align:center}
+</style>
+<section class="step" data-name="영상 시청" data-video="1">
+  <h2>영상을 끝까지 시청해 주세요</h2>
+  <p class="soft">영상이 끝나야 다음 단계로 넘어갈 수 있습니다. 앞으로 건너뛸 수 없고, 다른 창으로 이동하면 영상이 멈춥니다.</p>
+  <div class="player" id="player"><div id="yt"></div><div class="shield" id="shield"></div></div>
+  <div class="ctrl"><button class="btn" id="playBtn" type="button" disabled>영상 준비 중</button><span class="soft" id="vtime">0초 / 0초</span></div>
+  <div class="vbar"><i id="vprog"></i></div>
+  <p class="vnote soft" id="vnote"></p>
+</section>
+
+
+<section class="step" data-name="이해도 자기평가">
+  <h2>방금 본 영상의 주제에 대해 지금 어떻게 느끼십니까?</h2>
+  <p class="soft">정답은 없습니다. 지금 느끼는 대로 답해 주세요.</p>
+  <div id="pkBox"></div>
+</section>
+
+
+<section class="step" data-name="알고 있는 내용">
+  <h2>알고 있는 내용을 확인하겠습니다</h2>
+  <p class="soft">각 문항에 답한 뒤, 그 답에 얼마나 확신하는지도 골라 주세요. 모르면 '모르겠다'를 고르셔도 됩니다.</p>
+  <div id="kBox"></div>
+</section>
+
+<section class="step" data-name="영상에 대해">
+  <h2>방금 본 영상에 대해 여쭙겠습니다</h2>
+  <div class="q" data-req="mc_src"><p class="t">방금 본 영상은 누가 만들었다고 생각하십니까?</p><div class="opts" data-radio="mc_src" data-o="언론사|개인 크리에이터(유튜버)|정부·공공기관|잘 모르겠다"></div></div>
+  <div id="evBox"></div>
+</section>
+
+<section class="step" data-name="응답자 정보">
+  <h2>마지막으로 응답자 정보를 여쭙겠습니다</h2>
+  <div class="q" data-req="age"><p class="t">연령대</p><select class="inp" name="age"><option value="">선택</option><option>20대</option><option>30대</option><option>40대</option><option>50대</option><option>60대 이상</option></select></div>
+  <div class="q" data-req="gender"><p class="t">성별</p><div class="opts" data-radio="gender" data-o="남성|여성|응답하지 않음"></div></div>
+  <div class="q" data-req="edu"><p class="t">최종 학력</p><div class="opts" data-radio="edu" data-o="고등학교 졸업 이하|대학 재학·졸업|대학원 재학 이상"></div></div>
+</section>
+
+<style>
+.debrief{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:22px}
+.res{padding-top:8px;margin-top:8px}
+.res table{width:100%;border-collapse:collapse;font-size:15px}
+.res td{padding:8px 4px;border-bottom:1px solid var(--line)}.res td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.res pre{max-height:220px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:12px}
+</style>
+<section class="step" data-name="참여 완료">
+  <h1>참여해 주셔서 감사합니다</h1>
+  <div class="debrief">
+    <p>이 연구는 같은 주제의 뉴스를 <b>어떤 형식</b>(숏폼·방송 리포트)과 <b>누가 만든 영상</b>(언론사·개인 크리에이터)으로 보느냐에 따라, 내용을 실제로 아는 정도와 안다고 느끼는 정도가 어떻게 달라지는지 알아보는 실험입니다.</p>
+    <p>참가자마다 서로 다른 영상을 보았습니다. 일부 참가자는 주제와 관련 없는 영상을 보았습니다. 사용한 영상은 YTN 사이언스 투데이와 유튜브 채널 '과장창'이 공개한 영상이며, 실험을 위해 재생 구간만 조정했습니다.</p>
+  </div>
+  <div class="res" id="resBox"></div>
+</section>
+</main>
+
+<style>
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding:12px max(5vw,16px)}
+.nav .row{max-width:680px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
+@media(max-width:600px){.lik label{font-size:13px}.q{padding:14px}}
+</style>
+<nav class="nav"><div class="row"><button class="btn ghost" id="prevBtn" type="button">이전</button><p class="msg" id="msg" role="status"></p><button class="btn" id="nextBtn" type="button">다음</button></div></nav>
+
+<script>
+{
+/* ---------- 조건과 문항 ---------- */
+const VIDEOS = {
+  C:  {id:'VX6R4XCGYSw', label:'통제: YTN 사이언스 쇼츠 「빛과 열을 만난 페트병…」', vertical:true,  segs:[[0,null]], est:39, dur:39},
+  T1: {id:'pK3T9fC9PSc', label:'T1: YTN 쇼츠 구간 재생 (0–27초 + 91–100초)', vertical:true, segs:[[0,27],[91,null]], est:36, dur:100},
+  T2: {id:'HezvkDbL5lI', label:'T2: YTN 방송 리포트 원본', vertical:false, segs:[[0,null]], est:123, dur:123},
+  T3: {id:'7mvqX_H8rpY', label:'T3: 과장창 쇼츠 원본', vertical:true, segs:[[0,null]], est:42, dur:42}
+};
+const PK = ['나는 이 주제의 내용을 잘 이해했다.','나는 이 내용을 다른 사람에게 설명할 수 있다.','나는 이 주제에 대해 내 의견을 말할 자신이 있다.'];
+// tier: common = 세 영상 공통, ytn = T1·T2(YTN)에만, bg = T2에만 (배경)
+const KQ = [
+  {k:'k1',tier:'공통',q:'청소 위성은 수명이 다한 위성을 어떻게 붙잡습니까?',o:['로봇 팔','그물','레이저','작살'],a:0},
+  {k:'k2',tier:'공통',q:'붙잡은 위성은 어떻게 처리합니까?',o:['대기권으로 끌고 내려가 마찰열로 태운다','더 높은 궤도로 밀어 올린다','지상으로 회수해 분해한다','달 궤도로 보낸다'],a:0},
+  {k:'k3',tier:'공통',q:'우리나라 청소 위성은 언제 우주로 갈 계획입니까?',o:['올해','내년','2030년','아직 계획이 없다'],a:1},
+  {k:'k4',tier:'YTN',q:'청소 위성을 우주로 실어 보낼 발사체는 무엇입니까?',o:['누리호','나로호','팰컨9','아리안6'],a:0},
+  {k:'k5',tier:'YTN',q:'첫 제거 대상으로 정한 폐위성은 무엇입니까?',o:['무궁화 1호','우리별 3호','아리랑 1호','천리안 1호'],a:1},
+  {k:'k6',tier:'YTN',q:'청소 위성은 어느 고도에서 출발해 어느 고도까지 내려가 폐위성에 다가갑니까?',o:['700km → 400km','2,000km → 1,000km','400km → 100km','36,000km → 700km'],a:0},
+  {k:'k7',tier:'배경',q:'위성 사이의 충돌이 연쇄적으로 이어지는 위험을 무엇이라고 부릅니까?',o:['케슬러 증후군','나비 효과','도미노 궤도','우주 블랙아웃'],a:0},
+  {k:'k8',tier:'배경',q:'우주 쓰레기 감시·제거 시장은 연평균 몇 % 이상 성장할 것으로 전망됩니까?',o:['1%','7%','15%','30%'],a:1}
+];
+const EV = [
+  ['cred1','이 영상은 믿을 만하다.','전혀 아니다','매우 그렇다'],
+  ['cred2','이 영상의 내용은 정확하다.','전혀 아니다','매우 그렇다'],
+  ['cred3','이 영상을 만든 쪽은 전문적이다.','전혀 아니다','매우 그렇다'],
+  ['disc','이 주제로 다른 사람과 이야기해 보고 싶다.','전혀 아니다','매우 그렇다']
+];
+
+/* ---------- 문항 그리기 ---------- */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const likHTML = (n,k=7) => Array.from({length:k},(_,i)=>i+1).map(v => `<label><input type="radio" name="${n}" value="${v}">${v}</label>`).join('');
+$('#pkBox').innerHTML = PK.map((t,i) => `<div class="q" data-req="pk${i+1}"><p class="t">${esc(t)}</p><div class="lik l5 opts">${likHTML('pk'+(i+1),5)}</div><div class="ends"><span>전혀 아니다</span><span>매우 그렇다</span></div></div>`).join('');
+$('#kBox').innerHTML = KQ.map((x,i) => `<div class="q" data-req="${x.k}" data-conf="${x.k}c"><p class="t">${i+1}. ${esc(x.q)}</p><div class="opts">${x.o.concat('모르겠다').map((o,j) => `<label><input type="radio" name="${x.k}" value="${j===x.o.length?'dk':j}">${esc(o)}</label>`).join('')}</div><div class="conf opts" data-for="${x.k}"><span class="soft">이 답에</span><label><input type="radio" name="${x.k}c" value="sure">확신한다</label><label><input type="radio" name="${x.k}c" value="guess">추측했다</label></div></div>`).join('');
+$('#evBox').innerHTML = EV.map(([n,t,l,r]) => `<div class="q" data-req="${n}"><p class="t">${esc(t)}</p><div class="lik opts">${likHTML(n)}</div><div class="ends"><span>${l}</span><span>${r}</span></div></div>`).join('');
+$$('[data-radio]').forEach(el => el.innerHTML = el.dataset.o.split('|').map(o => `<label><input type="radio" name="${el.dataset.radio}" value="${esc(o)}">${esc(o)}</label>`).join(''));
+$$('[data-l5]').forEach(el => el.outerHTML = el.dataset.l5.split(';').map(x => { const [n,t] = x.split('|'); return `<div class="q" data-req="${n}"><p class="t">${esc(t)}</p><div class="lik l5 opts">${likHTML(n,5)}</div><div class="ends"><span>전혀 아니다</span><span>매우 그렇다</span></div></div>`; }).join(''));
+$$('[data-lik]').forEach(el => el.innerHTML = likHTML(el.dataset.lik));
+// '모르겠다'를 고르면 확신도 문항을 숨긴다
+document.addEventListener('change', e => {
+  const k = KQ.find(x => x.k === e.target.name); if (!k) return;
+  const c = $(`.conf[data-for="${k.k}"]`); const dk = e.target.value === 'dk';
+  c.style.display = dk ? 'none' : ''; if (dk) $$(`input[name="${k.k}c"]`).forEach(i => i.checked = false);
+});
+
+/* ---------- 집단 배정 ---------- */
+const qs = new URLSearchParams(location.search);
+/* 응답 저장: 구글 Apps Script 웹 앱 주소를 따옴표 안에 넣으세요 */
+const SHEET_URL = 'https://script.google.com/macros/s/AKfycby6EK4zLxrazR4W4PAWRDtIaQRcV3WoosmDEkHWLjrJg1AhC62IE5lpThnaFVXTKMFV5A/exec';
+/* 집단 코드: 참가자에게는 의미 없는 문자열, 연구진만 대응표를 압니다 */
+const CODES = {k2m8:'C', r7p3:'T1', w4d6:'T2', h9s5:'T3'};
+const code = qs.get('v');
+let group = CODES[code]; if (!group) group = ['C','T1','T2','T3'][Math.floor(Math.random()*4)];
+const groupCode = Object.keys(CODES).find(k => CODES[k] === group);
+const isDev = qs.get('dev') === '1';
+const rid = (qs.get('p') || '') + (qs.get('p') ? '-' : '') + Math.random().toString(36).slice(2,8);
+let mock = qs.get('mock') === '1';
+if (!isDev) $('#dev').style.display = 'none';
+$('#gSel').value = CODES[code] ? code : '';
+$('#mockChk').checked = mock;
+const reload = () => { const p = new URLSearchParams(location.search); const g = $('#gSel').value; g ? p.set('v', g) : p.delete('v'); $('#mockChk').checked ? p.set('mock','1') : p.delete('mock'); location.search = p.toString(); };
+$('#gSel').addEventListener('change', reload); $('#mockChk').addEventListener('change', reload);
+
+/* ---------- 단계 이동 ---------- */
+const steps = $$('.step'); let cur = 0;
+const data = {rid, participant: qs.get('p') || '', group, code: groupCode, test: isDev || mock, video: VIDEOS[group].id, started: new Date().toString(), answers:{}, watch:{}};
+function val(name){ const els = $$(`[name="${name}"]`); if (!els.length) return ''; const e = els[0];
+  if (e.type === 'radio') return (els.find(x => x.checked)||{}).value || '';
+  if (e.type === 'checkbox') return e.checked ? e.value : ''; return e.value.trim(); }
+function check(step){
+  let ok = true;
+  step.querySelectorAll('[data-req]').forEach(q => {
+    const n = q.dataset.req, v = val(n), min = +q.dataset.min || 1;
+    let good = v.length >= min;
+    if (good && q.dataset.conf && v !== 'dk' && !val(q.dataset.conf)) good = false;
+    q.classList.toggle('miss', !good); if (!good) ok = false;
+  });
+  return ok;
+}
+function show(i){
+  steps.forEach((s,j) => s.classList.toggle('on', j === i)); cur = i;
+  $('#stepName').textContent = steps[i].dataset.name;
+  $('#prog').style.width = (i/(steps.length-1)*100) + '%';
+  $('#prevBtn').style.visibility = (i === 0 || i === steps.length-1 || steps[i-1].dataset.video || steps[i].dataset.video) ? 'hidden' : 'visible';
+  $('#nextBtn').style.display = i === steps.length-1 ? 'none' : '';
+  $('#msg').textContent = '';
+  if (steps[i].dataset.video) { $('#nextBtn').disabled = !watchDone; if (!watchDone) initVideo(); } else $('#nextBtn').disabled = false;
+  if (i === steps.length-1) finish();
+  window.scrollTo(0,0);
+}
+$('#nextBtn').addEventListener('click', () => {
+  if (steps[cur].dataset.video && !watchDone) { $('#msg').textContent = '영상을 끝까지 시청해야 넘어갈 수 있습니다.'; return; }
+  if (!check(steps[cur])) { $('#msg').textContent = '표시된 문항에 답해 주세요.'; return; }
+  show(cur+1);
+});
+$('#prevBtn').addEventListener('click', () => { if (cur > 0) show(cur-1); });
+
+/* ---------- 영상: 끝까지 봐야 넘어가기 ---------- */
+let player = null, watchDone = false, playing = false, segI = 0, lastT = 0, watched = 0, total = 0, timer = null;
+const W = data.watch = {watchedSec:0, skipAttempts:0, pauses:0, tabLeaves:0, completed:false};
+const V = VIDEOS[group];
+if (!V.vertical) $('#player').classList.add('wide');
+
+function makeMock(){ // 유튜브 없이 흐름을 시험하는 가짜 플레이어 (8배속)
+  $('#yt').outerHTML = `<div class="mock" id="yt">시뮬레이션 모드<br>${esc(V.label)}<br>실제 영상 없이 8배속으로 진행됩니다</div>`;
+  let t = 0, run = false, iv = null; const dur = V.dur;
+  player = {getCurrentTime:() => t, getDuration:() => dur, seekTo:x => { t = x; }, playVideo(){ run = true; iv = iv || setInterval(() => { if (run) t += 0.25*8; }, 250); onState(1); }, pauseVideo(){ run = false; onState(2); }};
+  ready();
+}
+function initVideo(){
+  if (player) return;
+  if (mock) return makeMock();
+  window.onYouTubeIframeAPIReady = () => {
+    player = new YT.Player('yt', {videoId:V.id, playerVars:{controls:0, disablekb:1, fs:0, rel:0, playsinline:1, iv_load_policy:3, start:V.segs[0][0]},
+      events:{onReady:ready, onStateChange:e => onState(e.data), onError:() => { $('#vnote').textContent = '영상을 불러오지 못했습니다. 인터넷 연결을 확인하거나 연구진에게 알려 주세요.'; }}});
+  };
+  const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.body.appendChild(s);
+  setTimeout(() => { if (!player) $('#vnote').textContent = '영상 플레이어를 불러오는 중입니다. 계속 안 보이면 웹에 올린 페이지(https 주소)에서 열어 주세요.'; }, 6000);
+}
+function segEnd(i){ const e = V.segs[i][1]; return e == null ? (player.getDuration() || V.dur) - 0.4 : e; }
+function ready(){
+  total = V.segs.reduce((s,[a],i) => s + (segEnd(i) - a), 0);
+  $('#playBtn').disabled = false; $('#playBtn').textContent = '▶ 재생';
+  $('#vtime').textContent = `0초 / ${Math.round(total)}초`;
+}
+function onState(st){ // 1 재생, 2 일시정지, 0 종료
+  playing = st === 1; $('#playBtn').textContent = playing ? '❚❚ 일시정지' : '▶ 재생';
+  if (st === 0 && !watchDone) complete();
+}
+$('#playBtn').addEventListener('click', () => {
+  if (!player || watchDone) return;
+  if (playing) { player.pauseVideo(); W.pauses++; }
+  else { if (!timer) { lastT = V.segs[segI][0]; player.seekTo(lastT, true); timer = setInterval(tick, 250); } player.playVideo(); }
+});
+function tick(){
+  if (!playing || watchDone) return;
+  const t = player.getCurrentTime();
+  if (t > lastT + (mock ? 4 : 2) || t < V.segs[segI][0] - 1) { W.skipAttempts++; player.seekTo(lastT, true); return; } // 건너뛰기 차단
+  if (t > lastT) watched += Math.min(t - lastT, mock ? 4 : 1);
+  lastT = t;
+  if (t >= segEnd(segI)) {
+    if (segI < V.segs.length - 1) { segI++; lastT = V.segs[segI][0]; player.seekTo(lastT, true); }
+    else return complete();
+  }
+  $('#vprog').style.width = Math.min(100, watched/total*100) + '%';
+  $('#vtime').textContent = `${Math.round(Math.min(watched,total))}초 / ${Math.round(total)}초`;
+}
+function complete(){
+  if (watched < total*0.9) { $('#vnote').textContent = '영상 일부가 재생되지 않았습니다. 처음부터 다시 재생해 주세요.'; segI = 0; watched = 0; lastT = V.segs[0][0]; player.seekTo(lastT, true); player.pauseVideo(); return; }
+  watchDone = true; W.completed = true; W.watchedSec = Math.round(watched); clearInterval(timer);
+  player.pauseVideo();
+  const sh = $('#shield'); sh.classList.add('cover'); sh.innerHTML = '<div><b>시청을 마쳤습니다</b><br>아래 ‘다음’을 눌러 계속해 주세요.</div>';
+  $('#vprog').style.width = '100%'; $('#vtime').textContent = `${Math.round(total)}초 / ${Math.round(total)}초`; $('#playBtn').disabled = true; $('#playBtn').textContent = '시청 완료';
+  $('#nextBtn').disabled = false; $('#msg').textContent = '';
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && playing && player) { player.pauseVideo(); W.tabLeaves++; } });
+
+/* ---------- 완료: 연구자용 요약과 응답 데이터 ---------- */
+let sent = false;
+async function send(body){
+  if (!SHEET_URL) return false;
+  if (sent) return true; sent = true;
+  try { await fetch(SHEET_URL, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body}); return true; }
+  catch(e) { sent = false; return false; }
+}
+function finish(){
+  const names = new Set($$('main [name]').map(e => e.name)); names.forEach(n => data.answers[n] = val(n));
+  data.finished = new Date().toString();
+  const A = data.answers, score = {공통:[0,3], YTN:[0,3], 배경:[0,2]}; let sureWrong = 0, sureRight = 0;
+  KQ.forEach(x => { const r = +A[x.k] === x.a && A[x.k] !== 'dk' && A[x.k] !== ''; if (r) score[x.tier][0]++;
+    if (A[x.k+'c'] === 'sure') r ? sureRight++ : sureWrong++; });
+  const correct = Object.values(score).reduce((s,[c]) => s + c, 0);
+  const pk = PK.reduce((s,_,i) => s + +A['pk'+(i+1)], 0) / PK.length;
+  const gap = ((pk-1)/4 - correct/8);
+  data.scores = {perceivedMean:+pk.toFixed(2), correct, byTier:score, sureWrong, sureRight, gap:+gap.toFixed(2)};
+  const json = JSON.stringify(data, null, 1);
+  const row = (a,b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
+  const box = $('#resBox');
+  box.innerHTML = `<p id="saveMsg" class="soft">응답을 저장하는 중입니다… 이 창을 닫지 말아 주세요.</p>`;
+  send(JSON.stringify(data)).then(ok => {
+    $('#saveMsg').innerHTML = ok ? '응답이 저장되었습니다. 이제 창을 닫으셔도 됩니다.' : '응답을 자동으로 저장하지 못했습니다. 아래 ‘응답 복사’를 눌러 연구진에게 보내 주세요.';
+    if (!ok || isDev) extra(!ok);
+  });
+  function extra(showCopy){
+    let h = '';
+    if (isDev) h += `<h2>연구자용 요약</h2><table>${row('집단', esc(VIDEOS[group].label) + ' · 코드 ' + groupCode)}${row('응답 ID', rid)}${row('영상 시청', `${W.watchedSec}초 · 건너뛰기 시도 ${W.skipAttempts}회 · 일시정지 ${W.pauses}회 · 창 이탈 ${W.tabLeaves}회`)}
+  ${row('이해도 자기평가 평균 (1–5)', pk.toFixed(2))}${row('실제 지식 정답', `${correct} / 8 (공통 ${score.공통[0]}/3 · YTN ${score.YTN[0]}/3 · 배경 ${score.배경[0]}/2)`)}
+  ${row('확신했는데 틀린 문항 (과신)', sureWrong)}${row('착각 격차 (자기평가 0–1 − 정답률)', gap.toFixed(2))}</table><pre id="json">${esc(json)}</pre>`;
+    if (showCopy || isDev) h += `<div class="ctrl" style="justify-content:flex-start"><button class="btn" id="copyBtn" type="button">응답 복사</button><span class="soft" id="copyMsg"></span></div>`;
+    box.insertAdjacentHTML('beforeend', h);
+    const cb = $('#copyBtn'); if (cb) cb.addEventListener('click', () => navigator.clipboard.writeText(json).then(() => $('#copyMsg').textContent = '복사했습니다.').catch(() => $('#copyMsg').textContent = '복사가 막혀 있습니다.'));
+  }
+}
+
+show(0);
+}
+</script>
+</body>
+</html>
