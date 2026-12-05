@@ -280,7 +280,7 @@ function initVideo(){
   if (player) return;
   if (mock) return makeMock();
   window.onYouTubeIframeAPIReady = () => {
-    player = new YT.Player('yt', {videoId:V.id, playerVars:{controls:0, disablekb:1, fs:0, rel:0, playsinline:1, iv_load_policy:3, start:V.segs[0][0]},
+    player = new YT.Player('yt', {videoId:V.id, playerVars:{controls:0, disablekb:1, fs:0, rel:0, playsinline:1, iv_load_policy:3, cc_load_policy:0, start:V.segs[0][0]},
       events:{onReady:ready, onStateChange:e => onState(e.data), onError:() => { $('#vnote').textContent = '영상을 불러오지 못했습니다. 인터넷 연결을 확인하거나 연구진에게 알려 주세요.'; }}});
   };
   const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.body.appendChild(s);
@@ -288,11 +288,14 @@ function initVideo(){
 }
 function segEnd(i){ const e = V.segs[i][1]; return e == null ? (player.getDuration() || V.dur) - 0.4 : e; }
 function ready(){
+  noCaptions();
   total = V.segs.reduce((s,[a],i) => s + (segEnd(i) - a), 0);
   $('#playBtn').disabled = false; $('#playBtn').textContent = '▶ 재생';
   $('#vtime').textContent = `0초 / ${Math.round(total)}초`;
 }
+function noCaptions(){ try { if (player && player.unloadModule) { player.unloadModule('captions'); player.unloadModule('cc'); } } catch(e) {} }
 function onState(st){ // 1 재생, 2 일시정지, 0 종료
+  if (st === 1) noCaptions();
   playing = st === 1; $('#playBtn').textContent = playing ? '❚❚ 일시정지' : '▶ 재생';
   if (st === 0 && !watchDone) complete();
 }
