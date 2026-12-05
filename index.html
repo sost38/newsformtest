@@ -348,6 +348,18 @@ function finish(){
   const pk = PK.reduce((s,_,i) => s + +A['pk'+(i+1)], 0) / PK.length;
   const gap = ((pk-1)/4 - correct/8);
   data.scores = {perceivedMean:+pk.toFixed(2), correct, byTier:score, sureWrong, sureRight, gap:+gap.toFixed(2)};
+  // 숫자 코드 버전 (코드북은 구글 시트 '코드북' 탭)
+  const C = {group_num: {C:0, T1:1, T2:2, T3:3}[group]};
+  names.forEach(n => {
+    const els = $$(`[name="${n}"]`), e = els[0];
+    if (KQ.some(x => x.k === n)) { const v = A[n]; C[n+'_ans'] = v === 'dk' ? 9 : (v === '' ? '' : +v + 1); C[n+'_correct'] = (v !== 'dk' && v !== '' && +v === KQ.find(x => x.k === n).a) ? 1 : 0; return; }
+    if (/^k\dc$/.test(n)) { C[n] = A[n] === 'sure' ? 1 : A[n] === 'guess' ? 0 : ''; return; }
+    if (n === 'heard') { C[n] = A[n] === '예' ? 1 : A[n] === '아니오' ? 0 : ''; return; }
+    if (e.type === 'checkbox') { C[n] = e.checked ? 1 : 0; return; }
+    if (e.tagName === 'SELECT') { C[n] = e.selectedIndex || ''; return; }
+    const i = els.findIndex(x => x.checked); C[n] = i < 0 ? '' : (/^\d+$/.test(els[i].value) ? +els[i].value : i + 1);
+  });
+  data.codes = C;
   const json = JSON.stringify(data, null, 1);
   const row = (a,b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
   const box = $('#resBox');
