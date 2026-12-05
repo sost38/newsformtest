@@ -68,7 +68,7 @@ select.inp{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--li
 <section class="step" data-name="연구 참여 안내">
   <h1>뉴스 영상 시청 실험</h1>
   <p>이 연구는 영상으로 뉴스를 볼 때 사람들이 정보를 어떻게 받아들이는지 알아보는 카이스트 문술미래전략대학원 디지털저널리즘 수업 연구(김종철, 박소희, 최정빈)입니다. 약 10분이 걸립니다.</p>
-  <p>짧은 설문에 답한 뒤 영상 한 편을 끝까지 보고, 다시 설문에 답하게 됩니다. 영상은 소리를 켜고 시청해 주세요. 응답은 익명으로 처리되며 수업 과제 분석에만 쓰입니다. 언제든 참여를 그만둘 수 있습니다.</p>
+  <p>짧은 설문에 답한 뒤 영상 한 편을 끝까지 보고, 다시 설문에 답하게 됩니다. 영상은 소리를 켜고 시청해 주세요. 응답은 개인을 알 수 없게 처리되며 수업 과제 분석에만 쓰입니다. 언제든 참여를 그만둘 수 있습니다.</p>
   <div class="q" data-req="consent"><div class="opts"><label><input type="checkbox" name="consent" value="yes"> 위 내용을 읽었고 연구 참여에 동의합니다.</label></div></div>
 </section>
 
@@ -331,9 +331,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && pla
 let sent = false;
 async function send(body){
   if (!SHEET_URL) return false;
-  if (sent) return true; sent = true;
-  try { await fetch(SHEET_URL, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body}); return true; }
-  catch(e) { sent = false; return false; }
+  if (sent) return true;
+  for (let i = 0; i < 3; i++) { // 연결이 끊기면 2초, 4초 뒤 다시 시도
+    try { await fetch(SHEET_URL, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body}); sent = true; return true; }
+    catch(e) { await new Promise(r => setTimeout(r, 2000*(i+1))); }
+  }
+  return false;
 }
 function finish(){
   const names = new Set($$('main [name]').map(e => e.name)); names.forEach(n => data.answers[n] = val(n));
@@ -350,9 +353,18 @@ function finish(){
   const box = $('#resBox');
   box.innerHTML = `<p id="saveMsg" class="soft">응답을 저장하는 중입니다… 이 창을 닫지 말아 주세요.</p>`;
   send(JSON.stringify(data)).then(ok => {
-    $('#saveMsg').innerHTML = ok ? '응답이 저장되었습니다. 이제 창을 닫으셔도 됩니다.' : '응답을 자동으로 저장하지 못했습니다. 아래 ‘응답 복사’를 눌러 연구진에게 보내 주세요.';
-    if (!ok || isDev) extra(!ok);
+    if (ok) $('#saveMsg').innerHTML = '응답이 저장되었습니다. 이제 창을 닫으셔도 됩니다.';
+    else fail();
+    if (isDev) extra(false);
   });
+  function fail(){
+    $('#saveMsg').innerHTML = '인터넷 연결 문제로 응답을 저장하지 못했습니다. 연결을 확인한 뒤 <b>다시 보내기</b>를 눌러 주세요. 그래도 안 되면 <b>응답 복사</b>를 누른 뒤, 이 링크를 보내 준 연구진에게 메시지로 붙여 넣어 보내 주세요. 창을 닫으면 응답이 사라집니다.';
+    if ($('#retryBtn')) return;
+    box.insertAdjacentHTML('beforeend', `<div class="ctrl" style="justify-content:flex-start"><button class="btn" id="retryBtn" type="button">다시 보내기</button><button class="btn ghost" id="copyBtn2" type="button">응답 복사</button><span class="soft" id="copyMsg2"></span></div>`);
+    $('#retryBtn').addEventListener('click', async () => { $('#retryBtn').disabled = true; $('#saveMsg').textContent = '다시 보내는 중입니다…';
+      if (await send(JSON.stringify(data))) { $('#saveMsg').innerHTML = '응답이 저장되었습니다. 이제 창을 닫으셔도 됩니다.'; $('#retryBtn').parentNode.remove(); } else { $('#retryBtn').disabled = false; fail(); } });
+    $('#copyBtn2').addEventListener('click', () => navigator.clipboard.writeText(JSON.stringify(data)).then(() => $('#copyMsg2').textContent = '복사했습니다. 연구진에게 붙여 넣어 보내 주세요.').catch(() => $('#copyMsg2').textContent = '복사가 막혀 있습니다. 창을 닫지 말고 연구진에게 알려 주세요.'));
+  }
   function extra(showCopy){
     let h = '';
     if (isDev) h += `<h2>연구자용 요약</h2><table>${row('집단', esc(VIDEOS[group].label) + ' · 코드 ' + groupCode)}${row('응답 ID', rid)}${row('영상 시청', `${W.watchedSec}초 · 건너뛰기 시도 ${W.skipAttempts}회 · 일시정지 ${W.pauses}회 · 창 이탈 ${W.tabLeaves}회`)}
