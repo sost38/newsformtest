@@ -22,8 +22,39 @@ button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>
+/* 응답 저장: 구글 Apps Script 웹 앱 주소 */
+window.SHEET_URL_ = 'https://script.google.com/macros/s/AKfycbxOdW7vBw1V61PQ_rqhNLI4fzo6q1Ur0P1VGRcUDHu06Pnm7fg93Jy_MtKEEK4cvSBBHA/exec';
+/* 링크에 집단 코드(v)가 없으면 시트에 물어 인원이 가장 적은 집단으로 배정 */
+(function(){
+  var q = new URLSearchParams(location.search), U = window.SHEET_URL_;
+  if (q.get('v') || !U) return;
+  var html = document.documentElement; html.classList.add('assigning');
+  var rid = (q.get('p') ? q.get('p') + '-' : '') + Math.random().toString(36).slice(2,8);
+  var test = (q.get('dev') === '1' || q.get('mock') === '1') ? 1 : 0, done = false;
+  function fail(){ if (done) return; done = true; window.__assignFallback = true; html.classList.remove('assigning'); }
+  window.__assignCb = function(r){
+    if (done) return;
+    if (r && r.full) { done = true; html.classList.remove('assigning'); html.classList.add('closed'); return; }
+    if (r && r.code) { done = true; q.set('v', r.code); q.set('a', rid); location.replace(location.pathname + '?' + q.toString()); return; }
+    fail();
+  };
+  var sc = document.createElement('script');
+  sc.src = U + '?action=assign&rid=' + encodeURIComponent(rid) + '&test=' + test + '&callback=__assignCb';
+  sc.onerror = fail; document.head.appendChild(sc);
+  setTimeout(fail, 10000);
+})();
+</script>
+<style>
+.waitbox,.closedbox{display:none;max-width:680px;margin:20vh auto;padding:0 max(5vw,16px);text-align:center}
+html.assigning .waitbox{display:block}
+html.assigning .top,html.assigning main,html.assigning .nav,html.closed .top,html.closed main,html.closed .nav{display:none}
+html.closed .closedbox{display:block}
+</style>
 </head>
 <body>
+<div class="waitbox"><p>설문을 준비하고 있습니다…</p></div>
+<div class="closedbox"><h1>모집이 마감되었습니다</h1><p>관심을 가져 주셔서 감사합니다. 이 실험은 필요한 인원을 모두 모집했습니다.</p></div>
 
 <style>
 .top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(5vw,16px)}
@@ -215,14 +246,14 @@ document.addEventListener('change', e => {
 /* ---------- 집단 배정 ---------- */
 const qs = new URLSearchParams(location.search);
 /* 응답 저장: 구글 Apps Script 웹 앱 주소를 따옴표 안에 넣으세요 */
-const SHEET_URL = 'https://script.google.com/macros/s/AKfycbxOdW7vBw1V61PQ_rqhNLI4fzo6q1Ur0P1VGRcUDHu06Pnm7fg93Jy_MtKEEK4cvSBBHA/exec';
+const SHEET_URL = window.SHEET_URL_ || '';
 /* 집단 코드: 참가자에게는 의미 없는 문자열, 연구진만 대응표를 압니다 */
 const CODES = {k2m8:'C', r7p3:'T1', w4d6:'T2', h9s5:'T3'};
 const code = qs.get('v');
 let group = CODES[code]; if (!group) group = ['C','T1','T2','T3'][Math.floor(Math.random()*4)];
 const groupCode = Object.keys(CODES).find(k => CODES[k] === group);
 const isDev = qs.get('dev') === '1';
-const rid = (qs.get('p') || '') + (qs.get('p') ? '-' : '') + Math.random().toString(36).slice(2,8);
+const rid = qs.get('a') || ((qs.get('p') || '') + (qs.get('p') ? '-' : '') + Math.random().toString(36).slice(2,8));
 let mock = qs.get('mock') === '1';
 if (!isDev) $('#dev').style.display = 'none';
 $('#gSel').value = CODES[code] ? code : '';
@@ -232,7 +263,7 @@ $('#gSel').addEventListener('change', reload); $('#mockChk').addEventListener('c
 
 /* ---------- 단계 이동 ---------- */
 const steps = $$('.step'); let cur = 0;
-const data = {rid, participant: qs.get('p') || '', group, code: groupCode, test: isDev || mock, video: VIDEOS[group].id, started: new Date().toString(), answers:{}, watch:{}};
+const data = {rid, assign: qs.get('a') ? 'balanced' : (window.__assignFallback ? 'random-fallback' : (CODES[code] ? 'link' : 'random')), participant: qs.get('p') || '', group, code: groupCode, test: isDev || mock, video: VIDEOS[group].id, started: new Date().toString(), answers:{}, watch:{}};
 function val(name){ const els = $$(`[name="${name}"]`); if (!els.length) return ''; const e = els[0];
   if (e.type === 'radio') return (els.find(x => x.checked)||{}).value || '';
   if (e.type === 'checkbox') return e.checked ? e.value : ''; return e.value.trim(); }
