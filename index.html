@@ -117,7 +117,7 @@ select.inp{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--li
 </section>
 
 
-<section class="step" data-name="이해도 자기평가">
+<section class="step" data-name="주제에 대한 생각">
   <h2>주제: 우주 쓰레기를 치우는 청소 위성</h2>
   <p class="soft">정답은 없습니다. 지금 느끼는 대로 답해 주세요.</p>
   <div id="pkBox"></div>
@@ -176,7 +176,7 @@ const VIDEOS = {
   T2: {id:'HezvkDbL5lI', label:'T2: YTN 방송 리포트 원본', vertical:false, segs:[[0,null]], est:123, dur:123},
   T3: {id:'7mvqX_H8rpY', label:'T3: 과장창 쇼츠 원본', vertical:true, segs:[[0,null]], est:42, dur:42}
 };
-const PK = ['나는 이 주제의 내용을 잘 이해했다.','나는 이 내용을 다른 사람에게 설명할 수 있다.','나는 이 주제에 대해 내 의견을 말할 자신이 있다.'];
+const PK = ['나는 이 주제에 대해 잘 알고 있다.','나는 이 주제를 다른 사람에게 설명할 수 있다.','나는 이 주제에 대해 내 의견을 말할 자신이 있다.'];
 // tier: common = 세 영상 공통, ytn = T1·T2(YTN)에만, bg = T2에만 (배경)
 const KQ = [
   {k:'k1',tier:'공통',q:'청소 위성은 수명이 다한 위성을 어떻게 붙잡습니까?',o:['로봇 팔','그물','레이저','작살'],a:0},
@@ -356,7 +356,7 @@ function finish(){
   function extra(showCopy){
     let h = '';
     if (isDev) h += `<h2>연구자용 요약</h2><table>${row('집단', esc(VIDEOS[group].label) + ' · 코드 ' + groupCode)}${row('응답 ID', rid)}${row('영상 시청', `${W.watchedSec}초 · 건너뛰기 시도 ${W.skipAttempts}회 · 일시정지 ${W.pauses}회 · 창 이탈 ${W.tabLeaves}회`)}
-  ${row('이해도 자기평가 평균 (1–5)', pk.toFixed(2))}${row('실제 지식 정답', `${correct} / 8 (공통 ${score.공통[0]}/3 · YTN ${score.YTN[0]}/3 · 배경 ${score.배경[0]}/2)`)}
+  ${row('인지된 지식 평균 (1–5)', pk.toFixed(2))}${row('실제 지식 정답', `${correct} / 8 (공통 ${score.공통[0]}/3 · YTN ${score.YTN[0]}/3 · 배경 ${score.배경[0]}/2)`)}
   ${row('확신했는데 틀린 문항 (과신)', sureWrong)}${row('착각 격차 (자기평가 0–1 − 정답률)', gap.toFixed(2))}</table><pre id="json">${esc(json)}</pre>`;
     if (showCopy || isDev) h += `<div class="ctrl" style="justify-content:flex-start"><button class="btn" id="copyBtn" type="button">응답 복사</button><span class="soft" id="copyMsg"></span></div>`;
     box.insertAdjacentHTML('beforeend', h);
