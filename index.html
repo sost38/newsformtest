@@ -29,6 +29,10 @@ window.SHEET_URL_ = 'https://script.google.com/macros/s/AKfycbxOdW7vBw1V61PQ_rqh
 (function(){
   var q = new URLSearchParams(location.search), U = window.SHEET_URL_;
   if (q.get('v') || !U) return;
+  var test0 = (q.get('dev') === '1' || q.get('mock') === '1');
+  // 같은 브라우저로 다시 열면 이전 배정을 그대로 씀 (새로 배정하지 않음)
+  try { var prev = JSON.parse(localStorage.getItem('nv_assign') || 'null');
+    if (prev && prev.v && !test0) { q.set('v', prev.v); q.set('a', prev.a); location.replace(location.pathname + '?' + q.toString()); return; } } catch (e) {}
   var html = document.documentElement; html.classList.add('assigning');
   var rid = (q.get('p') ? q.get('p') + '-' : '') + Math.random().toString(36).slice(2,8);
   var test = (q.get('dev') === '1' || q.get('mock') === '1') ? 1 : 0, done = false;
@@ -36,7 +40,7 @@ window.SHEET_URL_ = 'https://script.google.com/macros/s/AKfycbxOdW7vBw1V61PQ_rqh
   window.__assignCb = function(r){
     if (done) return;
     if (r && r.full) { done = true; html.classList.remove('assigning'); html.classList.add('closed'); return; }
-    if (r && r.code) { done = true; q.set('v', r.code); q.set('a', rid); location.replace(location.pathname + '?' + q.toString()); return; }
+    if (r && r.code) { done = true; q.set('v', r.code); q.set('a', rid); if (!test) { try { localStorage.setItem('nv_assign', JSON.stringify({v: r.code, a: rid})); } catch (e) {} } location.replace(location.pathname + '?' + q.toString()); return; }
     fail();
   };
   var sc = document.createElement('script');
