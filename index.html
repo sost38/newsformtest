@@ -28,8 +28,10 @@ window.SHEET_URL_ = 'https://script.google.com/macros/s/AKfycbxOdW7vBw1V61PQ_rqh
 /* 링크에 집단 코드(v)가 없으면 시트에 물어 인원이 가장 적은 집단으로 배정 */
 (function(){
   var q = new URLSearchParams(location.search), U = window.SHEET_URL_;
-  if (q.get('v') || !U) return;
   var test0 = (q.get('dev') === '1' || q.get('mock') === '1');
+  // 이 브라우저에서 이미 응답을 마쳤으면 다시 참여하지 못하게 함
+  try { if (!test0 && localStorage.getItem('nv_done')) { document.documentElement.classList.add('closed', 'already'); return; } } catch (e) {}
+  if (q.get('v') || !U) return;
   // 같은 브라우저로 다시 열면 이전 배정을 그대로 씀 (새로 배정하지 않음)
   try { var prev = JSON.parse(localStorage.getItem('nv_assign') || 'null');
     if (prev && prev.v && !test0) { q.set('v', prev.v); q.set('a', prev.a); location.replace(location.pathname + '?' + q.toString()); return; } } catch (e) {}
@@ -53,11 +55,12 @@ window.SHEET_URL_ = 'https://script.google.com/macros/s/AKfycbxOdW7vBw1V61PQ_rqh
 .waitbox,.closedbox{display:none;max-width:680px;margin:20vh auto;padding:0 max(5vw,16px);text-align:center}
 html.assigning .waitbox{display:block}
 html.assigning .top,html.assigning main,html.assigning .nav,html.closed .top,html.closed main,html.closed .nav{display:none}
-html.closed .closedbox{display:block}
+html.closed .closedbox{display:block}html.already .closedbox{display:none}html.already .donebox{display:block}.donebox{display:none;max-width:680px;margin:20vh auto;padding:0 max(5vw,16px);text-align:center}
 </style>
 </head>
 <body>
 <div class="waitbox"><p>설문을 준비하고 있습니다…</p></div>
+<div class="donebox"><h1>이미 참여해 주셨습니다</h1><p>이 실험은 한 번만 참여할 수 있습니다. 참여해 주셔서 감사합니다.</p></div>
 <div class="closedbox"><h1>모집이 마감되었습니다</h1><p>관심을 가져 주셔서 감사합니다. 이 실험은 필요한 인원을 모두 모집했습니다.</p></div>
 
 <style>
@@ -400,6 +403,7 @@ function finish(){
   const box = $('#resBox');
   box.innerHTML = `<p id="saveMsg" class="soft">응답을 저장하는 중입니다… 이 창을 닫지 말아 주세요.</p>`;
   send(JSON.stringify(data)).then(ok => {
+    if (ok && !data.test) { try { localStorage.setItem('nv_done', rid); } catch(e) {} }
     if (ok) $('#saveMsg').innerHTML = '응답이 저장되었습니다. 이제 창을 닫으셔도 됩니다.';
     else fail();
     if (isDev) extra(false);
@@ -409,7 +413,7 @@ function finish(){
     if ($('#retryBtn')) return;
     box.insertAdjacentHTML('beforeend', `<div class="ctrl" style="justify-content:flex-start"><button class="btn" id="retryBtn" type="button">다시 보내기</button><button class="btn ghost" id="copyBtn2" type="button">응답 복사</button><span class="soft" id="copyMsg2"></span></div>`);
     $('#retryBtn').addEventListener('click', async () => { $('#retryBtn').disabled = true; $('#saveMsg').textContent = '다시 보내는 중입니다…';
-      if (await send(JSON.stringify(data))) { $('#saveMsg').innerHTML = '응답이 저장되었습니다. 이제 창을 닫으셔도 됩니다.'; $('#retryBtn').parentNode.remove(); } else { $('#retryBtn').disabled = false; fail(); } });
+      if (await send(JSON.stringify(data))) { if (!data.test) { try { localStorage.setItem('nv_done', rid); } catch(e) {} } $('#saveMsg').innerHTML = '응답이 저장되었습니다. 이제 창을 닫으셔도 됩니다.'; $('#retryBtn').parentNode.remove(); } else { $('#retryBtn').disabled = false; fail(); } });
     $('#copyBtn2').addEventListener('click', () => navigator.clipboard.writeText(JSON.stringify(data)).then(() => $('#copyMsg2').textContent = '복사했습니다. 연구진에게 붙여 넣어 보내 주세요.').catch(() => $('#copyMsg2').textContent = '복사가 막혀 있습니다. 창을 닫지 말고 연구진에게 알려 주세요.'));
   }
   function extra(showCopy){
